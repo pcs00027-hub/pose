@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pose inspo</title>
+<meta name="claude:search" content="App personal para iPhone con un catálogo de unas 30 poses para fotos de viaje, con figuras dibujadas, consejos, filtros por tipo y por lugar, favoritas y una pose al azar. Incluye un modo para probar la pose sobre la cámara o sobre una foto del lugar. Diseño sencillo, similar a Pozea.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pose">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EEF0F5">
+<style>
+/* Layout: app de una pantalla, cabecera + filtros + lista con scroll + barra de pestañas inferior. */
+:root{--bg:#EEF0F5;--card:#fff;--ink:#15171F;--mute:#666C7E;--line:#DCE0EA;--acc:#3B4BDB;--accink:#fff;--fig:#2A2F45;--figbg:#E3E7F6;--gap:#E3E7F6;--display:ui-rounded,'SF Pro Rounded',system-ui,-apple-system,sans-serif;--body:system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1016;--card:#181B25;--ink:#F1F2F6;--mute:#9298AB;--line:#272B38;--acc:#8F9CFF;--accink:#0E1016;--fig:#C9CFEA;--figbg:#20243A;--gap:#20243A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1016;--card:#181B25;--ink:#F1F2F6;--mute:#9298AB;--line:#272B38;--acc:#8F9CFF;--accink:#0E1016;--fig:#C9CFEA;--figbg:#20243A;--gap:#20243A;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:baseline;justify-content:space-between;padding:14px 18px 6px}
+header h1{font-size:28px;letter-spacing:-.02em}
+#count{color:var(--mute);font-size:14px}
+#filters{padding:6px 0 10px;display:flex;flex-direction:column;gap:8px}
+#filters[hidden]{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 18px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.chips.spots .chip{background:transparent;font-size:13px;padding:5px 12px;color:var(--mute)}
+.chips.spots .chip[aria-pressed="true"]{color:var(--accink);background:var(--acc)}
+.lbl{padding:0 18px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
+main{flex:1;min-height:0;overflow-y:auto;padding:4px 18px 24px;-webkit-overflow-scrolling:touch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 12px;text-align:left;display:flex;flex-direction:column;gap:8px;min-width:0}
+.fig{background:var(--figbg);border-radius:12px;color:var(--fig);aspect-ratio:3/4;display:block;width:100%}
+.fig svg{width:100%;height:100%;display:block}
+.card .nm{font-weight:700;font-size:15px;line-height:1.2;padding:0 4px;min-height:36px}
+.card .meta{font-size:12px;color:var(--mute);padding:0 4px}
+.heart{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.85);display:grid;place-items:center;color:#15171F}
+@media (prefers-color-scheme:dark){.heart{background:rgba(14,16,22,.7);color:#F1F2F6}}
+.heart svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.heart[aria-pressed="true"] svg{fill:var(--acc);stroke:var(--acc)}
+.empty{padding:48px 12px;text-align:center;color:var(--mute)}
+nav#tabs{display:flex;border-top:1px solid var(--line);background:var(--card);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav#tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;font-weight:500;color:var(--mute)}
+nav#tabs button[aria-current="true"]{color:var(--acc);font-weight:700}
+nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:13px 18px;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big{display:flex;flex-direction:column;gap:14px;max-width:460px;margin:0 auto}
+.big .fig{aspect-ratio:3/4;max-height:52vh;width:auto;margin:0 auto}
+.big h2{font-size:24px;letter-spacing:-.01em}
+.big p{margin:0;color:var(--mute);font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--figbg);color:var(--fig)}
+.row{display:flex;gap:10px}
+.row .btn{flex:1}
+</style>
+
+<div id="app">
+  <header><h1 id="ttl">Pose</h1><span id="count"></span></header>
+  <div id="filters">
+    <div class="chips" id="cats" role="group" aria-label="Tipo de pose"></div>
+    <div class="chips spots" id="spots" role="group" aria-label="Lugar"></div>
+  </div>
+  <main id="view"></main>
+  <nav id="tabs">
+    <button data-tab="cat" aria-current="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Catálogo</button>
+    <button data-tab="rnd"><svg viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.6 0 2.8-.9 3.8-2.2M14 9.2C15 7.9 16 7 17.800 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Aleatoria</button>
+    <button data-tab="fav"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.200 5.400 5.400 0 0 1 21.300 12C19 16.400 12 21 12 21z"/></svg>Favoritas</button>
+  </nav>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.sheet[hidden]{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed="true"] svg.hh{fill:var(--acc);stroke:var(--acc)}
+#dBody{flex:1;min-height:0;overflow-y:auto;padding:0 18px 12px}
+#dFoot{padding:10px 18px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);background:var(--card)}
+</style>
+<section id="detail" class="sheet" hidden aria-label="Detalle de la pose">
+  <div class="bar">
+    <button class="ib" id="dClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="row" style="flex:none">
+      <button class="ib" id="dPrev" aria-label="Pose anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ib" id="dNext" aria-label="Pose siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="ib" id="dFav" aria-label="Favorita" aria-pressed="false"><svg class="hh" viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.200 5.400 5.400 0 0 1 21.300 12C19 16.400 12 21 12 21z"/></svg></button>
+    </div>
+  </div>
+  <div id="dBody"></div>
+  <div id="dFoot">
+    <button class="btn pri" id="dTry"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Probar en el lugar</button>
+    <button class="btn" id="dMirror"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 17h5zM16 7l5 10h-5z"/></svg>Espejo</button>
+  </div>
+</section>
+
+<style>
+#stage{position:fixed;inset:0;z-index:30;background:#101219;color:#fff;overflow:hidden;touch-action:none;--gap:rgba(10,12,20,.6)}
+#stage[hidden]{display:none}
+#bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#2A2F45,#0B0D14);background-size:cover}
+#vid,#pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#area{position:absolute;inset:0;touch-action:none}
+#ov{position:absolute;left:50%;top:50%;width:56%;aspect-ratio:3/4;color:#fff;pointer-events:none;filter:drop-shadow(0 0 2px rgba(0,0,0,.5));transform-origin:center}
+#ov svg{width:100%;height:100%;display:block}
+#sTop{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+#sTop>*{pointer-events:auto}
+#sName{font:700 15px var(--display);background:rgba(10,12,20,.55);padding:8px 14px;border-radius:999px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage .ib{background:rgba(10,12,20,.55);border-color:rgba(255,255,255,.25);color:#fff}
+#ctl{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(10,12,20,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px;padding:10px;display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
+#ctl .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tl{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;padding:6px 0;border-radius:12px}
+.tl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tl[aria-pressed="true"]{background:rgba(255,255,255,.16)}
+.sl{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sl label{font-size:11px;color:#C5C9DA;display:flex;flex-direction:column;gap:2px}
+.sl input{width:100%;accent-color:#8F9CFF}
+#shutter{position:absolute;left:50%;transform:translateX(-50%);width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);bottom:calc(168px + env(safe-area-inset-bottom));display:none}
+#sHint{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;color:#C5C9DA;font-size:14px;pointer-events:none}
+</style>
+<section id="stage" hidden aria-label="Probar la pose">
+  <div id="bg"></div>
+  <video id="vid" playsinline muted></video>
+  <img id="pic" alt="Foto del lugar">
+  <div id="area"></div>
+  <div id="ov"></div>
+  <div id="sHint">Haz una foto del lugar o abre la cámara. Arrastra la silueta y pellizca para ajustar el tamaño.</div>
+  <div id="sTop">
+    <button class="ib" id="sClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="sName"></div>
+    <div style="display:flex;gap:8px"><button class="ib" id="sSave" aria-label="Guardar en Fotos" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button><button class="ib" id="sFlip" aria-label="Girar cámara" style="visibility:hidden"><svg viewBox="0 0 24 24"><path d="M20 7h-4l-1.500-2h-5L8 7H4v12h16zM9 13a3 3 0 0 1 5.400-1.800M15 13a3 3 0 0 1-5.400 1.800"/></svg></button></div>
+  </div>
+  <button id="shutter" aria-label="Capturar foto"></button>
+  <div id="ctl">
+    <div class="tools">
+      <button class="tl" id="tCam"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>Cámara</button>
+      <button class="tl" id="tShot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Foto lugar</button>
+      <button class="tl" id="tGal"><svg viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>Galería</button>
+      <button class="tl" id="tMir"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 17h5zM16 7l5 10h-5z"/></svg>Espejo</button>
+      <button class="tl" id="tGuide" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Guía</button>
+    </div>
+    <div class="sl">
+      <label>Tamaño<input type="range" id="rSize" min="30" max="300" value="100" aria-label="Tamaño de la silueta"></label>
+      <label>Opacidad<input type="range" id="rOp" min="15" max="100" value="70" aria-label="Opacidad de la silueta"></label>
+    </div>
+  </div>
+</section>
+
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#15171F;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:86%;text-align:center;display:none"></div>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileGal" accept="image/*" hidden>
+
+<script>
+/* ---------- Datos: esqueletos base (coordenadas en un lienzo de 100 x 160) ---------- */
+const ST={h:[50,18],n:[50,32],ls:[39,36],rs:[61,36],le:[34,58],re:[66,58],lw:[33,80],rw:[67,80],lh:[43,86],rh:[57,86],lk:[42,119],rk:[58,119],la:[41,150],ra:[59,150]};
+const SE={h:[50,38],n:[50,52],ls:[39,56],rs:[61,56],le:[36,78],re:[64,78],lw:[40,100],rw:[60,100],lh:[43,106],rh:[57,106],lk:[40,130],rk:[60,130],la:[38,152],ra:[62,152]};
+const WALK={le:[32,56],lw:[34,78],re:[68,60],rw:[66,84],lk:[40,118],la:[33,150],rk:[62,118],ra:[68,146]};
+const P=(name,cat,spots,tip,k,o,x)=>Object.assign({name,cat,spots:spots.split(','),tip,f:[{k,o}]},x||{});
+const POSES=[
+P('Manos en los bolsillos','De pie','Ciudad,Café','Deja los pulgares fuera y relaja los hombros. Mira un poco fuera de cámara.','ST',{le:[35,60],re:[65,60],lw:[43,85],rw:[57,85]}),
+P('Mano en la cadera','De pie','Ciudad,Escaleras,Mirador','Codo hacia atrás y peso en la pierna contraria. No pegues el codo al cuerpo.','ST',{re:[73,62],rw:[58,85],le:[33,60],lw:[34,82]}),
+P('Peso en una pierna','De pie','Ciudad,Playa','Carga el peso en una pierna: la cadera se inclina y la foto gana movimiento.','ST',{h:[51,19],ls:[38,38],rs:[62,34],lh:[44,85],rh:[58,89],lk:[40,119],la:[37,148],rk:[60,120],ra:[62,150],lw:[35,82],rw:[64,84]}),
+P('Brazos cruzados','De pie','Ciudad,Café,Naturaleza','Cruza los brazos sin apretar. De medio lado queda más natural que de frente.','ST',{le:[38,62],re:[62,62],lw:[58,54],rw:[42,54]}),
+P('Brazos abiertos','De pie','Mirador,Naturaleza,Playa','Abre los brazos mirando al horizonte. Pide la foto desde abajo para que quepa el paisaje.','ST',{le:[22,40],re:[78,40],lw:[6,44],rw:[94,44]}),
+P('Salto','De pie','Playa,Naturaleza,Mirador','Pide ráfaga. Flexiona las rodillas, cuenta hasta tres y salta con los brazos arriba.','ST',{le:[27,28],lw:[18,8],re:[73,28],rw:[82,8],lk:[38,105],rk:[62,105],la:[30,128],ra:[70,128]},{f:[{k:'ST',dy:-10,o:{le:[27,28],lw:[18,8],re:[73,28],rw:[82,8],lk:[38,105],rk:[62,105],la:[30,128],ra:[70,128]}}]}),
+P('Piernas cruzadas','De pie','Ciudad,Escaleras','Cruza un pie por delante del otro y gira medio cuerpo. La silueta se alarga.','ST',{la:[57,150],ra:[43,150],lk:[45,119],rk:[55,119],lw:[36,84],rw:[64,84],le:[35,60],re:[65,60]}),
+P('Mano en el pelo','De pie','Playa,Café,Mirador','Pasa la mano como si apartaras el pelo del viento. Mira a otro lado, no a cámara.','ST',{re:[72,30],rw:[59,14],le:[34,60],lw:[36,84]}),
+P('Paseo natural','Caminando','Ciudad,Naturaleza','Camina despacio hacia la cámara con los brazos sueltos. Pide ráfaga y elige la mejor.','ST',WALK),
+P('Paso largo','Caminando','Ciudad,Escaleras,Mirador','Da un paso largo y mira adelante. Funciona muy bien en escaleras y senderos.','ST',{le:[30,58],lw:[28,80],re:[70,56],rw:[76,76],lk:[35,119],la:[22,150],rk:[62,116],ra:[76,144]}),
+P('Mirando atrás','Caminando','Ciudad,Playa,Naturaleza','Camina y gira la cabeza hacia la cámara, como si alguien te llamara.','ST',Object.assign({},WALK,{h:[58,18],n:[52,32]})),
+P('Caminando con la mano en el pelo','Caminando','Playa,Ciudad','Une el paseo con la mano en el pelo. Gana mucho con viento o contraluz.','ST',Object.assign({},WALK,{re:[72,30],rw:[59,14]})),
+P('Sentada en un escalón','Sentada','Escaleras,Ciudad','Siéntate en el borde con la espalda recta y las manos sobre las rodillas. Gira un poco el torso.','SE',{lw:[42,112],rw:[58,112],le:[37,80],re:[63,80]}),
+P('Abrazando las rodillas','Sentada','Playa,Naturaleza,Mirador','Rodillas hacia el pecho y los brazos alrededor. Ideal en arena o hierba con el horizonte detrás.','SE',{lk:[41,92],rk:[59,92],la:[40,150],ra:[60,150],lw:[46,94],rw:[54,94],le:[36,80],re:[64,80]}),
+P('Piernas cruzadas en el suelo','Sentada','Playa,Naturaleza','Piernas cruzadas y manos sobre las rodillas. Pide la foto desde arriba y de frente.','SE',{lh:[40,112],rh:[60,112],lk:[22,124],rk:[78,124],la:[54,128],ra:[46,128],lw:[24,118],rw:[76,118],le:[30,88],re:[70,88]}),
+P('Apoyada hacia atrás','Sentada','Playa,Naturaleza,Mirador','Apoya las manos hacia atrás, cara al cielo o al mar, y estira las piernas.','SE',{le:[30,78],lw:[26,100],re:[70,78],rw:[74,100],ls:[38,56],rs:[62,56],lk:[40,118],rk:[60,118],la:[40,150],ra:[60,150]}),
+P('Piernas colgando en un muro','Sentada','Mirador,Ciudad','Deja las piernas colgando y apoya las manos a los lados. Pide un plano que incluya el fondo.','SE',{lw:[38,104],rw:[62,104],le:[34,80],re:[66,80],la:[34,148],ra:[68,146],lk:[40,128],rk:[62,126]}),
+P('Con un café en la mano','Sentada','Café','Sostén la taza cerca de la cara con una mano y mira por la ventana.','SE',{rw:[58,66],re:[67,82],lw:[44,102],le:[37,80]}),
+P('Contra la pared','Apoyada','Ciudad,Café','Espalda y un pie contra la pared. Mira hacia un lado, relajada.','ST',{h:[53,18],ls:[41,36],rs:[63,36],le:[36,60],lw:[43,85],re:[67,60],rw:[58,85],rk:[60,112],ra:[54,140]}),
+P('En la barandilla','Apoyada','Mirador,Playa,Ciudad','Apoya los antebrazos y mira el paisaje. Pide la foto desde un lado.','ST',{h:[50,26],n:[50,38],ls:[38,42],rs:[62,42],le:[34,64],re:[66,64],lw:[44,72],rw:[56,72]}),
+P('Hombro en la columna','Apoyada','Ciudad,Café','Hombro contra la columna y una mano en el bolsillo. Cabeza ligeramente inclinada.','ST',{h:[55,18],n:[52,32],ls:[42,36],rs:[63,36],le:[38,62],lw:[44,85],re:[70,60],rw:[65,82],la:[56,150],ra:[44,150],lk:[45,119],rk:[55,119]}),
+P('Brazo apoyado en alto','Apoyada','Naturaleza,Ciudad','Apoya un brazo en alto contra el muro o un árbol y cambia el peso a una cadera.','ST',{re:[72,28],rw:[78,12],le:[34,60],lw:[36,84],lh:[44,85],rh:[58,88],rk:[60,120],ra:[63,150]}),
+P('De la mano','Pareja','Ciudad,Naturaleza,Playa','Caminad de la mano mirando al frente. Quien va detrás puede mirar al otro y reírse.','ST',null,{f:[{k:'ST',s:.85,tx:-8,dy:22,o:Object.assign({},WALK,{rw:[68,82],re:[68,58]})},{k:'ST',s:.85,tx:38,dy:22,o:Object.assign({},WALK,{lw:[14,82],le:[32,58],lk:[38,118],la:[32,146],rk:[60,118],ra:[66,150]})}]}),
+P('Abrazo de cintura','Pareja','Mirador,Ciudad,Playa','Rodeaos la cintura y pegad las cabezas. Mirad juntos al paisaje.','ST',null,{f:[{k:'ST',s:.85,tx:-8,dy:22,o:{rw:[72,84],re:[70,60],h:[54,19]}},{k:'ST',s:.85,tx:38,dy:22,o:{lw:[12,84],le:[30,60],h:[46,19]}}]}),
+P('Manos arriba juntos','Pareja','Mirador,Playa,Naturaleza','Levantad las manos unidas y gritad de alegría. Pide ráfaga.','ST',null,{f:[{k:'ST',s:.85,tx:-8,dy:22,o:{rw:[70,8],re:[68,30],le:[28,34],lw:[18,12]}},{k:'ST',s:.85,tx:38,dy:22,o:{lw:[16,8],le:[32,30],re:[72,34],rw:[82,12]}}]}),
+P('Mano en la mejilla','Retrato','Café,Ciudad','Apoya los dedos con suavidad en la mejilla. Sonríe con los ojos.','ST',{rw:[57,26],re:[67,50],le:[34,60],lw:[36,84]}),
+P('Mano en la barbilla','Retrato','Café,Ciudad','Mano en la barbilla y el otro brazo cruzado. Mira un poco por encima de la cámara.','ST',{rw:[55,28],re:[64,48],lw:[58,56],le:[40,60]}),
+P('Mirada de lado','Retrato','Ciudad,Mirador,Café','Gira la cabeza hacia un lado sin mover los hombros, como si algo fuera de cuadro te llamara.','ST',{h:[56,18],n:[51,32]}),
+P('Gorra o sombrero','Retrato','Playa,Naturaleza','Sujeta el ala de la gorra o el sombrero y baja un poco la barbilla.','ST',{rw:[56,10],re:[70,34],le:[34,60],lw:[36,84]}),
+P('Gafas de sol','Retrato','Playa,Ciudad,Mirador','Toca la patilla de las gafas con una mano. Barbilla un poco alta.','ST',{rw:[57,19],re:[66,42],le:[34,60],lw:[36,84]}),
+P('Cabeza ladeada','Retrato','Ciudad,Naturaleza,Café','Inclina la cabeza hacia un hombro y sube el otro. Sonríe de lado.','ST',{h:[44,20],ls:[38,38],rs:[62,34]})
+].map((p,i)=>(p.id=i+1,p));
+const CATS=['Todas','De pie','Caminando','Sentada','Apoyada','Pareja','Retrato'];
+const SPOTS=['Cualquier lugar','Mirador','Playa','Ciudad','Escaleras','Café','Naturaleza'];
+const byId=id=>POSES.find(p=>p.id===id);
+
+/* ---------- Dibujo de la figura ---------- */
+const STYLE='<style>.l{fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.g{fill:none;stroke:var(--gap);stroke-width:10.500;stroke-linecap:round;stroke-linejoin:round}.t{fill:currentColor;stroke:currentColor;stroke-width:8;stroke-linejoin:round}.hd{fill:currentColor}.hg{fill:var(--gap)}</style>';
+function figure(fg){
+  const b=Object.assign({},fg.k==='SE'?SE:ST,fg.o||{}),pt=k=>b[k].join(',');
+  const lim=(a,m,c)=>{const d=`M${pt(a)}L${pt(m)}L${pt(c)}`;return `<path class="g" d="${d}"/><path class="l" d="${d}"/>`};
+  const feet=['la','ra'].map(k=>`<ellipse cx="${b[k][0]}" cy="${b[k][1]+2}" rx="6" ry="3" class="hd"/>`).join('');
+  return `<g transform="translate(${fg.tx||0} ${fg.dy||0}) scale(${fg.s||1})">`+
+    lim('lh','lk','la')+lim('rh','rk','ra')+feet+
+    `<polygon class="t" points="${pt('ls')} ${pt('rs')} ${pt('rh')} ${pt('lh')}"/>`+
+    `<path class="l" d="M${pt('n')}L${pt('h')}"/>`+
+    lim('ls','le','lw')+lim('rs','re','rw')+
+    `<circle class="hg" cx="${b.h[0]}" cy="${b.h[1]}" r="11"/><circle class="hd" cx="${b.h[0]}" cy="${b.h[1]}" r="9.500"/></g>`;
+}
+function svg(p,mirror){
+  const crop=p.cat==='Retrato';
+  const body=p.f.map(figure).join('');
+  return `<svg viewBox="${crop?'12 0 76 100':'-10 0 120 160'}" role="img" aria-label="${p.name}">${STYLE}${mirror?`<g transform="translate(100 0) scale(-1 1)">${body}</g>`:body}</svg>`;
+}
+
+/* ---------- Estado ---------- */
+const S={tab:'cat',cat:'Todas',spot:'Cualquier lugar',rnd:null,favs:new Set(),dList:[],dI:0,mirror:false};
+try{S.favs=new Set(JSON.parse(localStorage.getItem('pose.favs')||'[]'))}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem('pose.favs',JSON.stringify([...S.favs]))}catch(e){}};
+const $=s=>document.querySelector(s);
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.200 5.400 5.400 0 0 1 21.300 12C19 16.400 12 21 12 21z"/></svg>';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+const filtered=()=>POSES.filter(p=>(S.cat==='Todas'||p.cat===S.cat)&&(S.spot==='Cualquier lugar'||p.spots.includes(S.spot)));
+
+/* ---------- Vistas ---------- */
+function card(p){
+  return `<div class="card" data-open="${p.id}" role="button" tabindex="0" aria-label="${p.name}">
+    <div class="fig">${svg(p)}</div>
+    <div class="nm">${p.name}</div><div class="meta">${p.cat}</div>
+    <button class="heart" data-fav="${p.id}" aria-pressed="${S.favs.has(p.id)}" aria-label="Favorita">${HEART}</button></div>`;
+}
+function render(){
+  const tabs=document.querySelectorAll('#tabs button');
+  tabs.forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
+  $('#filters').hidden=S.tab==='fav';
+  $('#ttl').textContent={cat:'Pose',rnd:'Pose al azar',fav:'Favoritas'}[S.tab];
+  $('#cats').innerHTML=CATS.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===S.cat}">${c}</button>`).join('');
+  $('#spots').innerHTML=SPOTS.map(c=>`<button class="chip" data-spot="${c}" aria-pressed="${c===S.spot}">${c}</button>`).join('');
+  const v=$('#view');
+  if(S.tab==='cat'){
+    const l=filtered();$('#count').textContent=l.length+' poses';
+    v.innerHTML=l.length?`<div class="grid">${l.map(card).join('')}</div>`:'<p class="empty">No hay poses con ese filtro. Prueba otro lugar o tipo.</p>';
+  }else if(S.tab==='fav'){
+    const l=POSES.filter(p=>S.favs.has(p.id));$('#count').textContent=l.length+' guardadas';
+    v.innerHTML=l.length?`<div class="grid">${l.map(card).join('')}</div>`:'<p class="empty">Aún no tienes favoritas. Toca el corazón de una pose para guardarla.</p>';
+  }else{
+    const l=filtered();$('#count').textContent='';
+    if(!l.length){v.innerHTML='<p class="empty">No hay poses con ese filtro.</p>';return}
+    if(!S.rnd||!l.some(p=>p.id===S.rnd))S.rnd=l[Math.floor(Math.random()*l.length)].id;
+    const p=byId(S.rnd);
+    v.innerHTML=`<div class="big"><div class="fig" data-open="${p.id}">${svg(p)}</div>
+      <div><h2>${p.name}</h2><p style="margin-top:6px">${p.tip}</p></div>
+      <div class="tags">${[p.cat,...p.spots].map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      <div class="row"><button class="btn pri" data-next>Otra pose</button><button class="btn" data-try="${p.id}">Probar</button><button class="btn" data-fav="${p.id}" aria-pressed="${S.favs.has(p.id)}" aria-label="Favorita" style="flex:none;padding:13px 16px;${S.favs.has(p.id)?'color:var(--acc)':''}">${HEART.replace('<svg','<svg style="fill:'+(S.favs.has(p.id)?'currentColor':'none')+'"')}</button></div></div>`;
+  }
+}
+function toggleFav(id){S.favs.has(id)?S.favs.delete(id):S.favs.add(id);saveFavs();render();if(!$('#detail').hidden)drawDetail()}
+
+/* ---------- Detalle ---------- */
+function openDetail(id){
+  S.dList=(S.tab==='fav'?POSES.filter(p=>S.favs.has(p.id)):S.tab==='rnd'?[byId(id)]:filtered()).map(p=>p.id);
+  S.dI=Math.max(0,S.dList.indexOf(id));S.mirror=false;$('#detail').hidden=false;drawDetail();
+}
+function drawDetail(){
+  const p=byId(S.dList[S.dI]);
+  $('#dBody').innerHTML=`<div class="big"><div class="fig">${svg(p,S.mirror)}</div>
+    <div><h2>${p.name}</h2><p style="margin-top:6px">${p.tip}</p></div>
+    <div class="tags">${[p.cat,...p.spots].map(t=>`<span class="tag">${t}</span>`).join('')}</div></div>`;
+  $('#dFav').setAttribute('aria-pressed',String(S.favs.has(p.id)));
+  $('#dPrev').style.visibility=$('#dNext').style.visibility=S.dList.length>1?'visible':'hidden';
+}
+const curId=()=>S.dList[S.dI];
+function step(d){S.dI=(S.dI+d+S.dList.length)%S.dList.length;S.mirror=false;drawDetail();$('#dBody').scrollTop=0}
+
+/* ---------- Probar en el lugar ---------- */
+const G={x:0,y:0,s:1,mir:false,id:0,stream:null,facing:'environment',live:false};
+function drawOv(){
+  const p=byId(G.id);$('#ov').innerHTML=svg(p,G.mir);$('#sName').textContent=p.name;
+  $('#ov').style.transform=`translate(-50%,-50%) translate(${G.x}px,${G.y}px) scale(${G.s})`;
+}
+function showBg(mode){
+  $('#vid').style.display=mode==='vid'?'block':'none';
+  $('#pic').style.display=mode==='pic'?'block':'none';
+  $('#sHint').style.display=mode?'none':'block';
+  G.live=mode==='vid';$('#shutter').style.display=G.live?'block':'none';
+  $('#sFlip').style.visibility=G.live?'visible':'hidden';$('#sSave').style.display=mode==='pic'?'grid':'none';
+}
+function stopCam(){if(G.stream){G.stream.getTracks().forEach(t=>t.stop());G.stream=null}$('#vid').srcObject=null}
+async function startCam(){
+  stopCam();
+  try{
+    G.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:G.facing}},audio:false});
+    const v=$('#vid');v.srcObject=G.stream;await v.play();showBg('vid');
+  }catch(e){stopCam();toast('La cámara en vivo no se puede abrir aquí. Usa «Foto lugar» y coloca la silueta encima.')}
+}
+function setPhoto(file){
+  if(!file)return;const u=URL.createObjectURL(file);const im=$('#pic');
+  if(im.dataset.u)URL.revokeObjectURL(im.dataset.u);im.dataset.u=u;im.src=u;stopCam();showBg('pic');
+}
+function openStage(id){
+  G.id=id;G.x=0;G.y=0;G.s=1;G.mir=false;$('#rSize').value=100;$('#rOp').value=70;$('#ov').style.opacity=.7;
+  $('#tMir').removeAttribute('aria-pressed');$('#stage').hidden=false;$('#ov').style.display='';
+  $('#tGuide').setAttribute('aria-pressed','true');drawOv();showBg(null);
+}
+function closeStage(){stopCam();$('#stage').hidden=true}
+(function(){
+  const area=$('#area'),pts=new Map();let last=0;
+  const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])};
+  area.addEventListener('pointerdown',e=>{area.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2)last=dist()});
+  area.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===1){G.x+=e.clientX-o[0];G.y+=e.clientY-o[1]}
+    else if(pts.size===2){const d=dist();if(last)G.s=Math.min(3,Math.max(.3,G.s*d/last));last=d;$('#rSize').value=Math.round(G.s*100)}
+    drawOv();
+  });
+  const up=e=>{pts.delete(e.pointerId);last=0};
+  area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);
+})();
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(b=t.closest('[data-fav]')){e.stopPropagation();toggleFav(+b.dataset.fav);return}
+  if(b=t.closest('[data-tab]')){S.tab=b.dataset.tab;render();$('#view').scrollTop=0;return}
+  if(b=t.closest('[data-cat]')){S.cat=b.dataset.cat;render();return}
+  if(b=t.closest('[data-spot]')){S.spot=b.dataset.spot;render();return}
+  if(t.closest('[data-next]')){const l=filtered().filter(p=>p.id!==S.rnd);if(l.length)S.rnd=l[Math.floor(Math.random()*l.length)].id;render();return}
+  if(b=t.closest('[data-try]')){openStage(+b.dataset.try);return}
+  if(b=t.closest('[data-open]')){openDetail(+b.dataset.open);return}
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card')){e.preventDefault();openDetail(+e.target.dataset.open)}});
+$('#dClose').onclick=()=>{$('#detail').hidden=true};
+$('#dPrev').onclick=()=>step(-1);$('#dNext').onclick=()=>step(1);
+$('#dFav').onclick=()=>toggleFav(curId());
+$('#dMirror').onclick=()=>{S.mirror=!S.mirror;drawDetail()};
+$('#dTry').onclick=()=>{openStage(curId());G.mir=S.mirror;drawOv()};
+$('#sClose').onclick=closeStage;
+$('#tCam').onclick=startCam;
+$('#sFlip').onclick=()=>{G.facing=G.facing==='environment'?'user':'environment';startCam()};
+$('#tShot').onclick=()=>$('#fileCam').click();
+$('#tGal').onclick=()=>$('#fileGal').click();
+$('#fileCam').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
+$('#fileGal').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
+$('#tMir').onclick=e=>{G.mir=!G.mir;e.currentTarget.setAttribute('aria-pressed',String(G.mir));drawOv()};
+$('#tGuide').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',String(on));$('#ov').style.display=on?'':'none'};
+$('#rSize').oninput=e=>{G.s=e.target.value/100;drawOv()};
+$('#rOp').oninput=e=>{$('#ov').style.opacity=e.target.value/100};
+$('#shutter').onclick=()=>{
+  const v=$('#vid');if(!v.videoWidth)return;
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(b=>{setPhoto(b);$('#tGuide').click();toast('Foto hecha. Pulsa el icono de subir para guardarla en Fotos.')},'image/jpeg',.92);
+};
+async function savePhoto(){
+  try{
+    const b=await (await fetch($('#pic').src)).blob();
+    const f=new File([b],'pose-'+Date.now()+'.jpg',{type:b.type||'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  toast('Mantén pulsada la foto (con la guía oculta) y elige Guardar en Fotos.');
+}
+$('#sSave').onclick=savePhoto;
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+render();
+</script>
+</body>
+</html>
