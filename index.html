@@ -45,7 +45,7 @@ main{flex:1;min-height:0;overflow-y:auto;padding:4px 18px 24px;-webkit-overflow-
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (min-width:640px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 12px;text-align:left;display:flex;flex-direction:column;gap:8px;min-width:0}
-.fig{background:var(--figbg);border-radius:12px;color:var(--fig);aspect-ratio:3/4;display:block;width:100%}
+.fig{overflow:hidden;background:var(--figbg);border-radius:12px;color:var(--fig);aspect-ratio:3/4;display:block;width:100%}
 .fig svg{width:100%;height:100%;display:block}
 .card .nm{font-weight:700;font-size:15px;line-height:1.2;padding:0 4px;min-height:36px}
 .card .meta{font-size:12px;color:var(--mute);padding:0 4px}
@@ -72,15 +72,16 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 </style>
 
 <div id="app">
-  <header><h1 id="ttl">Pose</h1><span id="count"></span></header>
+  <header><h1 id="ttl">Mis poses</h1><span id="count"></span></header>
   <div id="filters">
     <div class="chips" id="cats" role="group" aria-label="Tipo de pose"></div>
     <div class="chips spots" id="spots" role="group" aria-label="Lugar"></div>
   </div>
   <main id="view"></main>
   <nav id="tabs">
-    <button data-tab="cat" aria-current="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Catálogo</button>
-    <button data-tab="rnd"><svg viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.6 0 2.8-.9 3.8-2.2M14 9.2C15 7.9 16 7 17.800 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Aleatoria</button>
+    <button data-tab="mine" aria-current="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.500"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>Mis poses</button>
+    <button data-tab="sch"><svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="7" height="7" rx="2"/><rect x="13.500" y="3.500" width="7" height="7" rx="2"/><rect x="3.500" y="13.500" width="7" height="7" rx="2"/><rect x="13.500" y="13.500" width="7" height="7" rx="2"/></svg>Esquemas</button>
+    <button data-tab="rnd"><svg viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.600 0 2.800-.9 3.800-2.200M14 9.200C15 7.900 16 7 17.800 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Aleatoria</button>
     <button data-tab="fav"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.200 5.400 5.400 0 0 1 21.300 12C19 16.400 12 21 12 21z"/></svg>Favoritas</button>
   </nav>
 </div>
@@ -124,7 +125,7 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 #sName{font:700 15px var(--display);background:rgba(10,12,20,.55);padding:8px 14px;border-radius:999px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stage .ib{background:rgba(10,12,20,.55);border-color:rgba(255,255,255,.25);color:#fff}
 #ctl{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(10,12,20,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px;padding:10px;display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
-#ctl .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#ctl .tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .tl{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;padding:6px 0;border-radius:12px}
 .tl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tl[aria-pressed="true"]{background:rgba(255,255,255,.16)}
@@ -154,6 +155,7 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
       <button class="tl" id="tGal"><svg viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>Galería</button>
       <button class="tl" id="tMir"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7L3 17h5zM16 7l5 10h-5z"/></svg>Espejo</button>
       <button class="tl" id="tGuide" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Guía</button>
+    <button class="tl" id="tCont" style="display:none"><svg viewBox="0 0 24 24"><path d="M4 18c2-6 4-12 8-12s6 6 8 12M8 18c1-3 2-5 4-5s3 2 4 5"/></svg>Contorno</button>
     </div>
     <div class="sl">
       <label>Tamaño<input type="range" id="rSize" min="30" max="300" value="100" aria-label="Tamaño de la silueta"></label>
@@ -162,12 +164,32 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
   </div>
 </section>
 
+<div id="pick" hidden role="dialog" aria-label="Añadir fotos">
+  <div class="pk">
+    <h2>¿Qué tipo de pose son?</h2>
+    <div class="chips wrap" id="pickChips"></div>
+    <div class="row"><button class="btn" id="pickX">Cancelar</button><button class="btn pri" id="pickGo">Añadir</button></div>
+  </div>
+</div>
+<style>
+.chips[hidden]{display:none}
+.card.add{border:2px dashed var(--line);background:transparent;align-items:center;justify-content:center;color:var(--acc);font-weight:700;min-height:220px;gap:6px}
+.card.add svg{width:34px;height:34px}
+.fig img{width:100%;height:100%;object-fit:cover;display:block}
+.big .fig img{object-fit:contain}
+select.btn{appearance:none;-webkit-appearance:none;text-align:center;background:var(--card);color:var(--ink)}
+#pick{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end}
+#pick[hidden]{display:none}
+.pk{width:100%;max-width:520px;margin:0 auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.pk h2{font-size:20px}
+.chips.wrap{flex-wrap:wrap;padding:0;overflow:visible}
+</style>
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#15171F;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:86%;text-align:center;display:none"></div>
 <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="fileGal" accept="image/*" hidden>
+<input type="file" id="fileAdd" accept="image/*" multiple hidden>
 
 <script>
-/* ---------- Datos: esqueletos base (coordenadas en un lienzo de 100 x 160) ---------- */
 const ST={h:[50,18],n:[50,32],ls:[39,36],rs:[61,36],le:[34,58],re:[66,58],lw:[33,80],rw:[67,80],lh:[43,86],rh:[57,86],lk:[42,119],rk:[58,119],la:[41,150],ra:[59,150]};
 const SE={h:[50,38],n:[50,52],ls:[39,56],rs:[61,56],le:[36,78],re:[64,78],lw:[40,100],rw:[60,100],lh:[43,106],rh:[57,106],lk:[40,130],rk:[60,130],la:[38,152],ra:[62,152]};
 const WALK={le:[32,56],lw:[34,78],re:[68,60],rw:[66,84],lk:[40,118],la:[33,150],rk:[62,118],ra:[68,146]};
@@ -229,69 +251,165 @@ function svg(p,mirror){
 }
 
 /* ---------- Estado ---------- */
-const S={tab:'cat',cat:'Todas',spot:'Cualquier lugar',rnd:null,favs:new Set(),dList:[],dI:0,mirror:false};
-try{S.favs=new Set(JSON.parse(localStorage.getItem('pose.favs')||'[]'))}catch(e){}
+const PCATS=['De pie','Caminando','Sentada','Apoyada','Pareja','Retrato','Otras'];
+const S={tab:'mine',cat:'Todas',spot:'Cualquier lugar',rnd:null,favs:new Set(),list:[],i:0,mirror:false,pick:null,pickCat:'Otras'};
+let PH=[];
+try{S.favs=new Set(JSON.parse(localStorage.getItem('pose.favs')||'[]').map(k=>typeof k==='number'?'s'+k:k))}catch(e){}
 const saveFavs=()=>{try{localStorage.setItem('pose.favs',JSON.stringify([...S.favs]))}catch(e){}};
 const $=s=>document.querySelector(s);
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.200 5.400 5.400 0 0 1 21.300 12C19 16.400 12 21 12 21z"/></svg>';
+const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
-const filtered=()=>POSES.filter(p=>(S.cat==='Todas'||p.cat===S.cat)&&(S.spot==='Cualquier lugar'||p.spots.includes(S.spot)));
+
+/* ---------- Fotos guardadas en el móvil (IndexedDB) ---------- */
+const IDB={
+  db:null,
+  open(){if(this.db)return Promise.resolve(this.db);return new Promise((ok,ko)=>{const r=indexedDB.open('pose',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{this.db=r.result;ok(r.result)};r.onerror=()=>ko(r.error)})},
+  async run(mode,fn){const db=await this.open();return new Promise((ok,ko)=>{const t=db.transaction('photos',mode);const rq=fn(t.objectStore('photos'));t.oncomplete=()=>ok(rq&&rq.result);t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error)})}
+};
+const hyd=r=>({id:r.id,blob:r.blob,cat:r.cat,added:r.added,w:r.w,ht:r.ht,url:URL.createObjectURL(r.blob)});
+const strip=h=>({id:h.id,blob:h.blob,cat:h.cat,added:h.added,w:h.w,ht:h.ht});
+async function shrink(file){
+  const u=URL.createObjectURL(file);
+  try{
+    const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+    const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+    return {blob,w:c.width,ht:c.height};
+  }finally{URL.revokeObjectURL(u)}
+}
+
+/* ---------- Elementos (foto propia o esquema) ---------- */
+function item(k){
+  if(k[0]==='s'){const p=byId(+k.slice(1));return p&&{key:k,kind:'s',name:p.name,tip:p.tip,cat:p.cat,tags:[p.cat,...p.spots],p}}
+  const h=PH.find(x=>'p'+x.id===k);
+  return h&&{key:k,kind:'p',name:h.cat==='Otras'?'Mi pose':h.cat,tip:'Tu referencia. Pulsa «Probar en el lugar» para ponerla sobre la cámara y copiar la pose.',cat:h.cat,tags:[h.cat,'Mi foto'],h};
+}
+const media=(it,mir)=>it.kind==='s'?svg(it.p,mir):`<img src="${it.h.url}" alt="${it.name}"${mir?' style="transform:scaleX(-1)"':''}>`;
+const catsFor=()=>S.tab==='sch'?CATS:['Todas',...PCATS];
+function keysFor(){
+  const okc=c=>S.cat==='Todas'||c===S.cat;
+  if(S.tab==='mine')return PH.filter(h=>okc(h.cat)).map(h=>'p'+h.id).reverse();
+  if(S.tab==='sch')return POSES.filter(p=>okc(p.cat)&&(S.spot==='Cualquier lugar'||p.spots.includes(S.spot))).map(p=>'s'+p.id);
+  if(S.tab==='fav')return [...S.favs].filter(k=>item(k));
+  if(PH.length)return PH.filter(h=>okc(h.cat)).map(h=>'p'+h.id);
+  return POSES.filter(p=>okc(p.cat)).map(p=>'s'+p.id);
+}
 
 /* ---------- Vistas ---------- */
-function card(p){
-  return `<div class="card" data-open="${p.id}" role="button" tabindex="0" aria-label="${p.name}">
-    <div class="fig">${svg(p)}</div>
-    <div class="nm">${p.name}</div><div class="meta">${p.cat}</div>
-    <button class="heart" data-fav="${p.id}" aria-pressed="${S.favs.has(p.id)}" aria-label="Favorita">${HEART}</button></div>`;
+function card(it){
+  return `<div class="card" data-open="${it.key}" role="button" tabindex="0" aria-label="${it.name}">
+    <div class="fig">${media(it)}</div>
+    <div class="nm">${it.name}</div><div class="meta">${it.kind==='p'?'Mi foto':it.cat}</div>
+    <button class="heart" data-fav="${it.key}" aria-pressed="${S.favs.has(it.key)}" aria-label="Favorita">${HEART}</button></div>`;
 }
 function render(){
-  const tabs=document.querySelectorAll('#tabs button');
-  tabs.forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
   $('#filters').hidden=S.tab==='fav';
-  $('#ttl').textContent={cat:'Pose',rnd:'Pose al azar',fav:'Favoritas'}[S.tab];
-  $('#cats').innerHTML=CATS.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===S.cat}">${c}</button>`).join('');
+  $('#spots').hidden=S.tab!=='sch';
+  $('#ttl').textContent={mine:'Mis poses',sch:'Esquemas',rnd:'Pose al azar',fav:'Favoritas'}[S.tab];
+  if(!catsFor().includes(S.cat))S.cat='Todas';
+  $('#cats').innerHTML=catsFor().map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===S.cat}">${c}</button>`).join('');
   $('#spots').innerHTML=SPOTS.map(c=>`<button class="chip" data-spot="${c}" aria-pressed="${c===S.spot}">${c}</button>`).join('');
-  const v=$('#view');
-  if(S.tab==='cat'){
-    const l=filtered();$('#count').textContent=l.length+' poses';
-    v.innerHTML=l.length?`<div class="grid">${l.map(card).join('')}</div>`:'<p class="empty">No hay poses con ese filtro. Prueba otro lugar o tipo.</p>';
+  const v=$('#view'),keys=keysFor();$('#count').textContent='';
+  if(S.tab==='mine'){
+    $('#count').textContent=PH.length?PH.length+(PH.length===1?' foto':' fotos'):'';
+    v.innerHTML=`<div class="grid"><button class="card add" data-add>${PLUS}Añadir fotos</button>${keys.map(k=>card(item(k))).join('')}</div>`+
+      (PH.length?(keys.length?'':'<p class="empty">No tienes fotos de este tipo.</p>'):'<p class="empty">Aquí van tus fotos de inspiración. Guarda capturas de Pinterest, Instagram o Pozea en tu galería y pulsa «Añadir fotos».</p>');
+  }else if(S.tab==='sch'){
+    $('#count').textContent=keys.length+' poses';
+    v.innerHTML=keys.length?`<div class="grid">${keys.map(k=>card(item(k))).join('')}</div>`:'<p class="empty">No hay esquemas con ese filtro.</p>';
   }else if(S.tab==='fav'){
-    const l=POSES.filter(p=>S.favs.has(p.id));$('#count').textContent=l.length+' guardadas';
-    v.innerHTML=l.length?`<div class="grid">${l.map(card).join('')}</div>`:'<p class="empty">Aún no tienes favoritas. Toca el corazón de una pose para guardarla.</p>';
+    $('#count').textContent=keys.length+' guardadas';
+    v.innerHTML=keys.length?`<div class="grid">${keys.map(k=>card(item(k))).join('')}</div>`:'<p class="empty">Aún no tienes favoritas. Toca el corazón de una pose para guardarla.</p>';
   }else{
-    const l=filtered();$('#count').textContent='';
-    if(!l.length){v.innerHTML='<p class="empty">No hay poses con ese filtro.</p>';return}
-    if(!S.rnd||!l.some(p=>p.id===S.rnd))S.rnd=l[Math.floor(Math.random()*l.length)].id;
-    const p=byId(S.rnd);
-    v.innerHTML=`<div class="big"><div class="fig" data-open="${p.id}">${svg(p)}</div>
-      <div><h2>${p.name}</h2><p style="margin-top:6px">${p.tip}</p></div>
-      <div class="tags">${[p.cat,...p.spots].map(t=>`<span class="tag">${t}</span>`).join('')}</div>
-      <div class="row"><button class="btn pri" data-next>Otra pose</button><button class="btn" data-try="${p.id}">Probar</button><button class="btn" data-fav="${p.id}" aria-pressed="${S.favs.has(p.id)}" aria-label="Favorita" style="flex:none;padding:13px 16px;${S.favs.has(p.id)?'color:var(--acc)':''}">${HEART.replace('<svg','<svg style="fill:'+(S.favs.has(p.id)?'currentColor':'none')+'"')}</button></div></div>`;
+    if(!keys.length){v.innerHTML='<p class="empty">No hay poses de este tipo.</p>';return}
+    if(!S.rnd||!keys.includes(S.rnd))S.rnd=keys[Math.floor(Math.random()*keys.length)];
+    const it=item(S.rnd),f=S.favs.has(it.key);
+    v.innerHTML=`<div class="big"><div class="fig" data-open="${it.key}">${media(it)}</div>
+      <div><h2>${it.name}</h2><p style="margin-top:6px">${it.tip}</p></div>
+      <div class="row"><button class="btn pri" data-next>Otra pose</button><button class="btn" data-try="${it.key}">Probar</button><button class="btn" data-fav="${it.key}" aria-pressed="${f}" aria-label="Favorita" style="flex:none;padding:13px 16px;${f?'color:var(--acc)':''}">${HEART.replace('<svg','<svg style="fill:'+(f?'currentColor':'none')+'"')}</button></div></div>`;
   }
 }
-function toggleFav(id){S.favs.has(id)?S.favs.delete(id):S.favs.add(id);saveFavs();render();if(!$('#detail').hidden)drawDetail()}
+function toggleFav(k){S.favs.has(k)?S.favs.delete(k):S.favs.add(k);saveFavs();render();if(!$('#detail').hidden)drawDetail()}
+
+/* ---------- Añadir fotos ---------- */
+function openPick(files){S.pick=files;S.pickCat=PCATS.includes(S.cat)?S.cat:'Otras';drawPick();$('#pick').hidden=false}
+function drawPick(){
+  $('#pickChips').innerHTML=PCATS.map(c=>`<button class="chip" data-pc="${c}" aria-pressed="${c===S.pickCat}">${c}</button>`).join('');
+  $('#pickGo').textContent='Añadir '+S.pick.length+(S.pick.length===1?' foto':' fotos');
+}
+async function importPick(){
+  const files=S.pick,cat=S.pickCat;$('#pick').hidden=true;let n=0;toast('Guardando…');
+  for(const f of files){
+    try{const s=await shrink(f);const rec={blob:s.blob,cat,added:Date.now(),w:s.w,ht:s.ht};
+      const id=await IDB.run('readwrite',st=>st.add(rec));PH.push(hyd(Object.assign({id},rec)));n++}catch(e){}
+  }
+  S.tab='mine';S.cat='Todas';render();
+  toast(n?(n===1?'1 foto añadida':n+' fotos añadidas'):'No se pudieron guardar las fotos');
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
 
 /* ---------- Detalle ---------- */
-function openDetail(id){
-  S.dList=(S.tab==='fav'?POSES.filter(p=>S.favs.has(p.id)):S.tab==='rnd'?[byId(id)]:filtered()).map(p=>p.id);
-  S.dI=Math.max(0,S.dList.indexOf(id));S.mirror=false;$('#detail').hidden=false;drawDetail();
-}
+function openDetail(k){S.list=S.tab==='rnd'?[k]:keysFor();S.i=Math.max(0,S.list.indexOf(k));S.mirror=false;$('#detail').hidden=false;drawDetail()}
 function drawDetail(){
-  const p=byId(S.dList[S.dI]);
-  $('#dBody').innerHTML=`<div class="big"><div class="fig">${svg(p,S.mirror)}</div>
-    <div><h2>${p.name}</h2><p style="margin-top:6px">${p.tip}</p></div>
-    <div class="tags">${[p.cat,...p.spots].map(t=>`<span class="tag">${t}</span>`).join('')}</div></div>`;
-  $('#dFav').setAttribute('aria-pressed',String(S.favs.has(p.id)));
-  $('#dPrev').style.visibility=$('#dNext').style.visibility=S.dList.length>1?'visible':'hidden';
+  const it=item(S.list[S.i]);if(!it){$('#detail').hidden=true;return}
+  const extra=it.kind==='p'?`<div class="row"><select class="btn" id="dCat" aria-label="Tipo de pose">${PCATS.map(c=>`<option${c===it.cat?' selected':''}>${c}</option>`).join('')}</select><button class="btn" id="dDel">Eliminar</button></div>`:'';
+  $('#dBody').innerHTML=`<div class="big"><div class="fig">${media(it,S.mirror)}</div>
+    <div><h2>${it.name}</h2><p style="margin-top:6px">${it.tip}</p></div>
+    <div class="tags">${it.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>${extra}</div>`;
+  $('#dFav').setAttribute('aria-pressed',String(S.favs.has(it.key)));
+  $('#dPrev').style.visibility=$('#dNext').style.visibility=S.list.length>1?'visible':'hidden';
 }
-const curId=()=>S.dList[S.dI];
-function step(d){S.dI=(S.dI+d+S.dList.length)%S.dList.length;S.mirror=false;drawDetail();$('#dBody').scrollTop=0}
+const curKey=()=>S.list[S.i];
+function step(d){S.i=(S.i+d+S.list.length)%S.list.length;S.mirror=false;drawDetail();$('#dBody').scrollTop=0}
+async function delPhoto(){
+  const k=curKey(),h=PH.find(x=>'p'+x.id===k);if(!h)return;
+  try{await IDB.run('readwrite',st=>st.delete(h.id))}catch(e){toast('No se pudo eliminar');return}
+  URL.revokeObjectURL(h.url);PH=PH.filter(x=>x!==h);S.favs.delete(k);saveFavs();EDGE.delete(k);
+  S.list.splice(S.i,1);if(!S.list.length)$('#detail').hidden=true;else{S.i=S.i%S.list.length;drawDetail()}
+  S.rnd=null;render();
+}
 
 /* ---------- Probar en el lugar ---------- */
-const G={x:0,y:0,s:1,mir:false,id:0,stream:null,facing:'environment',live:false};
-function drawOv(){
-  const p=byId(G.id);$('#ov').innerHTML=svg(p,G.mir);$('#sName').textContent=p.name;
-  $('#ov').style.transform=`translate(-50%,-50%) translate(${G.x}px,${G.y}px) scale(${G.s})`;
+const G={x:0,y:0,s:1,mir:false,key:null,mode:'foto',stream:null,facing:'environment',live:false};
+const EDGE=new Map();
+function edgeURL(h){
+  return new Promise(ok=>{
+    const im=new Image();
+    im.onload=()=>{
+      const k=Math.min(1,640/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k);
+      const c=document.createElement('canvas');c.width=w;c.height=H;const cx=c.getContext('2d');cx.drawImage(im,0,0,w,H);
+      const d=cx.getImageData(0,0,w,H).data,g=new Float32Array(w*H),b=new Float32Array(w*H),A=new Uint8Array(w*H);
+      for(let i=0;i<w*H;i++)g[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];
+      for(let y=1;y<H-1;y++)for(let x=1;x<w-1;x++){let s=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)s+=g[(y+j)*w+x+i];b[y*w+x]=s/9}
+      for(let y=2;y<H-2;y++)for(let x=2;x<w-2;x++){
+        const p=y*w+x,gx=-b[p-w-1]-2*b[p-1]-b[p+w-1]+b[p-w+1]+2*b[p+1]+b[p+w+1],gy=-b[p-w-1]-2*b[p-w]-b[p-w+1]+b[p+w-1]+2*b[p+w]+b[p+w+1];
+        A[p]=Math.hypot(gx,gy)>70?255:0;
+      }
+      const out=cx.createImageData(w,H),o=out.data;
+      for(let y=1;y<H-1;y++)for(let x=1;x<w-1;x++){
+        const p=y*w+x;let a=0;
+        for(let j=-1;j<=1&&!a;j++)for(let i=-1;i<=1;i++)if(A[p+j*w+i]){a=255;break}
+        o[4*p]=o[4*p+1]=o[4*p+2]=255;o[4*p+3]=a;
+      }
+      cx.putImageData(out,0,0);ok(c.toDataURL('image/png'));
+    };
+    im.src=h.url;
+  });
+}
+function moveOv(){$('#ov').style.transform=`translate(-50%,-50%) translate(${G.x}px,${G.y}px) scale(${G.s})`}
+async function drawOv(){
+  const it=item(G.key),ov=$('#ov');if(!it)return;
+  $('#sName').textContent=it.name;moveOv();
+  if(it.kind==='s'){ov.style.aspectRatio='3/4';ov.style.width='56%';ov.innerHTML=svg(it.p,G.mir);return}
+  const r=(it.h.w||3)/(it.h.ht||4);ov.style.aspectRatio=String(r);ov.style.width=r>1?'80%':'56%';
+  let src=it.h.url;
+  if(G.mode==='cont'){if(!EDGE.has(it.key)){ov.innerHTML='';EDGE.set(it.key,await edgeURL(it.h))}src=EDGE.get(it.key)}
+  if(G.key!==it.key)return;
+  ov.innerHTML=`<img src="${src}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;${G.mir?'transform:scaleX(-1)':''}">`;
 }
 function showBg(mode){
   $('#vid').style.display=mode==='vid'?'block':'none';
@@ -306,16 +424,20 @@ async function startCam(){
   try{
     G.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:G.facing}},audio:false});
     const v=$('#vid');v.srcObject=G.stream;await v.play();showBg('vid');
-  }catch(e){stopCam();toast('La cámara en vivo no se puede abrir aquí. Usa «Foto lugar» y coloca la silueta encima.')}
+  }catch(e){stopCam();toast('No se pudo abrir la cámara. Revisa el permiso en Ajustes > Safari o usa «Foto lugar».')}
 }
 function setPhoto(file){
-  if(!file)return;const u=URL.createObjectURL(file);const im=$('#pic');
+  if(!file)return;const u=URL.createObjectURL(file),im=$('#pic');
   if(im.dataset.u)URL.revokeObjectURL(im.dataset.u);im.dataset.u=u;im.src=u;stopCam();showBg('pic');
 }
-function openStage(id){
-  G.id=id;G.x=0;G.y=0;G.s=1;G.mir=false;$('#rSize').value=100;$('#rOp').value=70;$('#ov').style.opacity=.7;
-  $('#tMir').removeAttribute('aria-pressed');$('#stage').hidden=false;$('#ov').style.display='';
-  $('#tGuide').setAttribute('aria-pressed','true');drawOv();showBg(null);
+function openStage(k){
+  const it=item(k);if(!it)return;
+  G.key=k;G.x=0;G.y=0;G.s=1;G.mir=false;G.mode='foto';
+  const op=it.kind==='p'?45:70;$('#rSize').value=100;$('#rOp').value=op;$('#ov').style.opacity=op/100;
+  $('#tMir').removeAttribute('aria-pressed');$('#tCont').removeAttribute('aria-pressed');
+  $('#tCont').style.display=it.kind==='p'?'flex':'none';
+  $('#stage').hidden=false;$('#ov').style.display='';$('#tGuide').setAttribute('aria-pressed','true');
+  drawOv();showBg(null);
 }
 function closeStage(){stopCam();$('#stage').hidden=true}
 (function(){
@@ -326,45 +448,11 @@ function closeStage(){stopCam();$('#stage').hidden=true}
     if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===1){G.x+=e.clientX-o[0];G.y+=e.clientY-o[1]}
     else if(pts.size===2){const d=dist();if(last)G.s=Math.min(3,Math.max(.3,G.s*d/last));last=d;$('#rSize').value=Math.round(G.s*100)}
-    drawOv();
+    moveOv();
   });
   const up=e=>{pts.delete(e.pointerId);last=0};
   area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);
 })();
-
-/* ---------- Eventos ---------- */
-document.addEventListener('click',e=>{
-  const t=e.target;let b;
-  if(b=t.closest('[data-fav]')){e.stopPropagation();toggleFav(+b.dataset.fav);return}
-  if(b=t.closest('[data-tab]')){S.tab=b.dataset.tab;render();$('#view').scrollTop=0;return}
-  if(b=t.closest('[data-cat]')){S.cat=b.dataset.cat;render();return}
-  if(b=t.closest('[data-spot]')){S.spot=b.dataset.spot;render();return}
-  if(t.closest('[data-next]')){const l=filtered().filter(p=>p.id!==S.rnd);if(l.length)S.rnd=l[Math.floor(Math.random()*l.length)].id;render();return}
-  if(b=t.closest('[data-try]')){openStage(+b.dataset.try);return}
-  if(b=t.closest('[data-open]')){openDetail(+b.dataset.open);return}
-});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card')){e.preventDefault();openDetail(+e.target.dataset.open)}});
-$('#dClose').onclick=()=>{$('#detail').hidden=true};
-$('#dPrev').onclick=()=>step(-1);$('#dNext').onclick=()=>step(1);
-$('#dFav').onclick=()=>toggleFav(curId());
-$('#dMirror').onclick=()=>{S.mirror=!S.mirror;drawDetail()};
-$('#dTry').onclick=()=>{openStage(curId());G.mir=S.mirror;drawOv()};
-$('#sClose').onclick=closeStage;
-$('#tCam').onclick=startCam;
-$('#sFlip').onclick=()=>{G.facing=G.facing==='environment'?'user':'environment';startCam()};
-$('#tShot').onclick=()=>$('#fileCam').click();
-$('#tGal').onclick=()=>$('#fileGal').click();
-$('#fileCam').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
-$('#fileGal').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
-$('#tMir').onclick=e=>{G.mir=!G.mir;e.currentTarget.setAttribute('aria-pressed',String(G.mir));drawOv()};
-$('#tGuide').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',String(on));$('#ov').style.display=on?'':'none'};
-$('#rSize').oninput=e=>{G.s=e.target.value/100;drawOv()};
-$('#rOp').oninput=e=>{$('#ov').style.opacity=e.target.value/100};
-$('#shutter').onclick=()=>{
-  const v=$('#vid');if(!v.videoWidth)return;
-  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
-  c.toBlob(b=>{setPhoto(b);$('#tGuide').click();toast('Foto hecha. Pulsa el icono de subir para guardarla en Fotos.')},'image/jpeg',.92);
-};
 async function savePhoto(){
   try{
     const b=await (await fetch($('#pic').src)).blob();
@@ -373,9 +461,65 @@ async function savePhoto(){
   }catch(e){if(e&&e.name==='AbortError')return}
   toast('Mantén pulsada la foto (con la guía oculta) y elige Guardar en Fotos.');
 }
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;let b;
+  if(b=t.closest('[data-fav]')){e.stopPropagation();toggleFav(b.dataset.fav);return}
+  if(b=t.closest('[data-tab]')){S.tab=b.dataset.tab;S.rnd=null;render();$('#view').scrollTop=0;return}
+  if(b=t.closest('[data-cat]')){S.cat=b.dataset.cat;S.rnd=null;render();return}
+  if(b=t.closest('[data-spot]')){S.spot=b.dataset.spot;S.rnd=null;render();return}
+  if(b=t.closest('[data-pc]')){S.pickCat=b.dataset.pc;drawPick();return}
+  if(t.closest('[data-add]')){$('#fileAdd').click();return}
+  if(t.closest('[data-next]')){const l=keysFor().filter(k=>k!==S.rnd);if(l.length)S.rnd=l[Math.floor(Math.random()*l.length)];render();return}
+  if(b=t.closest('[data-try]')){openStage(b.dataset.try);return}
+  if(b=t.closest('[data-open]')){openDetail(b.dataset.open);return}
+  if(t.closest('#dDel')){
+    const d=$('#dDel');
+    if(d.dataset.sure){delPhoto();return}
+    d.dataset.sure='1';d.textContent='Toca otra vez para eliminar';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='Eliminar'}},3000);
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='dCat'){
+    const h=PH.find(x=>'p'+x.id===curKey());if(!h)return;
+    h.cat=e.target.value;IDB.run('readwrite',st=>st.put(strip(h))).catch(()=>toast('No se pudo cambiar el tipo'));
+    S.rnd=null;render();drawDetail();
+  }
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card[data-open]')){e.preventDefault();openDetail(e.target.dataset.open)}});
+$('#fileAdd').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)openPick(f)};
+$('#pickGo').onclick=importPick;
+$('#pickX').onclick=()=>{$('#pick').hidden=true};
+$('#dClose').onclick=()=>{$('#detail').hidden=true};
+$('#dPrev').onclick=()=>step(-1);$('#dNext').onclick=()=>step(1);
+$('#dFav').onclick=()=>toggleFav(curKey());
+$('#dMirror').onclick=()=>{S.mirror=!S.mirror;drawDetail()};
+$('#dTry').onclick=()=>{openStage(curKey());G.mir=S.mirror;drawOv()};
+$('#sClose').onclick=closeStage;
+$('#tCam').onclick=startCam;
+$('#sFlip').onclick=()=>{G.facing=G.facing==='environment'?'user':'environment';startCam()};
+$('#tShot').onclick=()=>$('#fileCam').click();
+$('#tGal').onclick=()=>$('#fileGal').click();
+$('#fileCam').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
+$('#fileGal').onchange=e=>{setPhoto(e.target.files[0]);e.target.value=''};
+$('#tMir').onclick=e=>{G.mir=!G.mir;e.currentTarget.setAttribute('aria-pressed',String(G.mir));drawOv()};
+$('#tCont').onclick=e=>{
+  G.mode=G.mode==='cont'?'foto':'cont';e.currentTarget.setAttribute('aria-pressed',String(G.mode==='cont'));
+  const op=G.mode==='cont'?90:45;$('#rOp').value=op;$('#ov').style.opacity=op/100;drawOv();
+};
+$('#tGuide').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',String(on));$('#ov').style.display=on?'':'none'};
+$('#rSize').oninput=e=>{G.s=e.target.value/100;moveOv()};
+$('#rOp').oninput=e=>{$('#ov').style.opacity=e.target.value/100};
+$('#shutter').onclick=()=>{
+  const v=$('#vid');if(!v.videoWidth)return;
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(b=>{setPhoto(b);$('#tGuide').click();toast('Foto hecha. Pulsa el icono de subir para guardarla en Fotos.')},'image/jpeg',.92);
+};
 $('#sSave').onclick=savePhoto;
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 render();
+IDB.run('readonly',st=>st.getAll()).then(rows=>{PH=(rows||[]).map(hyd);render()}).catch(()=>{});
 </script>
 </body>
 </html>
